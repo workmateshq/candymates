@@ -176,6 +176,9 @@
       conn.on('error', (err) => console.warn('Player connection error', err));
     }
 
+    // Opened from a Workmates space: the link carries your name there.
+    const LINK_NAME = (() => { try { return (new URLSearchParams(location.search).get('name') || '').replace(/\s+/g, ' ').trim().slice(0, 14); } catch (_) { return ''; } })();
+
     function createRoom(ack, attempt = 0, fixedCode = null, preferredName) {
       teardown();
       const code = fixedCode || generateRoomCode();
@@ -233,7 +236,7 @@
             setInterval: ticker.setInterval,
             clearInterval: ticker.clearInterval,
           });
-          const res = room.join(localId, preferredName);
+          const res = room.join(localId, preferredName || LINK_NAME);
           ack({ ok: true, ...res.payload });
           room.announceJoin(localId);
         };
@@ -290,7 +293,7 @@
       const timer = setTimeout(() => finish({ ok: false, timeout: 'host', error: HOST_UNREACHABLE }), HOST_TIMEOUT_MS);
       conn.on('open', () => {
         dispatch('status', 'Joining...');
-        conn.send({ ev: 'joinRoom', ack: 1, name: preferredName });
+        conn.send({ ev: 'joinRoom', ack: 1, name: preferredName || LINK_NAME });
       });
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
@@ -344,7 +347,7 @@
         hostConn = conn;
         conn.on('open', () => {
           dispatch('status', 'Joining...');
-          conn.send({ ev: 'joinRoom', ack: 1, name: preferredName });
+          conn.send({ ev: 'joinRoom', ack: 1, name: preferredName || LINK_NAME });
         });
         conn.on('data', (msg) => {
           if (!msg || typeof msg !== 'object') return;

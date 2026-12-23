@@ -86,7 +86,12 @@
       while (taken.has(number)) number++;
       const usedNames = new Set([...this.players.values()].map((p) => p.name));
       const names = PLAYER_NAMES.filter((n) => !usedNames.has(n));
-      const name = names.includes(preferredName) ? preferredName : names[randInt(names.length)];
+      // Any name asked for (your Workmates name, or your old one after a
+      // handover), numbered if someone here has it. Else one from the list.
+      const want = typeof preferredName === 'string' ? preferredName.replace(/\s+/g, ' ').trim().slice(0, 14) : '';
+      let name = want;
+      for (let i = 2; want && usedNames.has(name); i++) name = `${want.slice(0, 12)} ${i}`;
+      if (!want) name = names[randInt(names.length)];
       this.players.set(id, { id, number, name, color: PLAYER_COLORS[number - 1], score: 0, cursor: null, turnsTaken: 0 });
       if (!this.hostId) this.hostId = id;
       return { ok: true, payload: { playerId: id, ...this.lobbyPayload() } };
